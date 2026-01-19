@@ -27,7 +27,6 @@ export interface AssetData {
   basename: string;
   versionCounter: number;
   publishedVersionId?: string;
-  draftVersionId?: string;
   updatedAt: number;
   extra?: unknown;
 }
@@ -64,19 +63,13 @@ const typeColors = {
 
 function getAssetStatus(asset: AssetData): {
   label: string;
-  variant: "published" | "draft" | "muted";
+  variant: "published" | "muted";
 } {
   if (asset.versionCounter === 0) {
     return { label: "Empty", variant: "muted" };
   }
-  if (asset.publishedVersionId && !asset.draftVersionId) {
+  if (asset.publishedVersionId) {
     return { label: "Published", variant: "published" };
-  }
-  if (asset.publishedVersionId && asset.draftVersionId) {
-    return { label: "Draft + Published", variant: "draft" };
-  }
-  if (asset.draftVersionId) {
-    return { label: "Draft", variant: "draft" };
   }
   return { label: "Unknown", variant: "muted" };
 }

@@ -77,17 +77,11 @@ export function AssetDetail({
   const { data: versions, isLoading: versionsLoading, refetch: refetchVersions } = useQuery(queries.assetVersions(folderPath, basename));
   const { data: publishedFile } = useQuery(queries.publishedFile(folderPath, basename));
 
-  const publishDraft = useMutation(api.cli.publishDraft);
   const restoreVersion = useMutation(api.cli.restoreVersion);
 
   // Check if this asset has editable metadata (music, background types)
   // Also check folder path pattern for assets without extra.type set
-  const hasEditableMetadata =
-    folderPath.endsWith("/music") ||
-    folderPath.endsWith("/backgrounds") ||
-    versions?.some((v: { extra?: { type?: string } }) =>
-      v.extra?.type === "music" || v.extra?.type === "background"
-    );
+
 
   // Auto-select published version when no version is selected in URL
   // Must be called before any conditional returns (Rules of Hooks)
@@ -111,15 +105,6 @@ export function AssetDetail({
   if (isLoading || !asset || !versions) {
     return <AssetDetailSkeleton />;
   }
-
-  const handlePublishDraft = async () => {
-    try {
-      await publishDraft({ folderPath, basename });
-      toast.success("Draft published successfully");
-    } catch (error) {
-      toast.error("Failed to publish draft");
-    }
-  };
 
   const handleRestoreVersion = async (versionId: string, versionNumber: number) => {
     try {
@@ -237,8 +222,6 @@ export function AssetDetail({
                   <span className="text-muted-foreground">Status</span>
                   {publishedFile ? (
                     <Badge variant="published">Published</Badge>
-                  ) : versions && versions.some((v: { state: string }) => v.state === "draft") ? (
-                    <Badge variant="draft">Has Draft</Badge>
                   ) : (
                     <Badge variant="muted">No versions</Badge>
                   )}
@@ -246,25 +229,7 @@ export function AssetDetail({
               </div>
             </div>
 
-            {/* Metadata Section (for music, background assets) */}
-            {hasEditableMetadata && (
-              <div className="border border-border rounded-lg overflow-hidden">
-                <button
-                  onClick={() => setMetadataExpanded(!metadataExpanded)}
-                  className="w-full flex items-center justify-between px-4 py-3 hover:bg-accent/50 transition-colors"
-                >
-                  <div className="flex items-center gap-2">
-                    <Settings className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Edit Metadata</span>
-                  </div>
-                  {metadataExpanded ? (
-                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </button>
-              </div>
-            )}
+            
 
             {/* Actions */}
             <div className="flex gap-2">
@@ -338,17 +303,13 @@ export function AssetDetail({
                             : "hover:border-primary/50",
                           version.state === "published"
                             ? "border-success/30 bg-success/5"
-                            : version.state === "draft"
-                              ? "border-warning/30 bg-warning/5"
-                              : "border-border bg-surface-1"
+                            : "border-border bg-surface-1"
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2">
                             {version.state === "published" ? (
                               <CheckCircle className="h-4 w-4 text-success" />
-                            ) : version.state === "draft" ? (
-                              <AlertCircle className="h-4 w-4 text-warning" />
                             ) : (
                               <Archive className="h-4 w-4 text-muted-foreground" />
                             )}
@@ -425,19 +386,7 @@ export function AssetDetail({
                             </span>
                           </div>
                         </div>
-                        {version.state === "draft" && (
-                          <Button
-                            variant="success"
-                            size="sm"
-                            className="mt-2 w-full"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handlePublishDraft();
-                            }}
-                          >
-                            Publish This Version
-                          </Button>
-                        )}
+
                         {version.state === "archived" && version.storageId && (
                           <Button
                             variant="outline"
