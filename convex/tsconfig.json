@@ -1,15 +1,12 @@
 {
   /* This TypeScript project config describes the environment that
    * Convex functions run in and is used to typecheck them.
-   * You can modify it, but some settings required to use Convex.
+   * You can modify it, but some settings are required to use Convex.
    */
   "compilerOptions": {
     /* These settings are not required by Convex and can be modified. */
     "allowJs": true,
     "strict": true,
-    "noUnusedParameters": true,
-    "noImplicitAny": true,
-    "noFallthroughCasesInSwitch": true,
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "skipLibCheck": true,
@@ -21,9 +18,8 @@
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
     "isolatedModules": true,
-    "noEmit": true,
-    "paths": { "@player/*": ["../apps/player/src/*"], "@convex/*": ["./*"] }
+    "noEmit": true
   },
   "include": ["./**/*"],
-  "exclude": ["node_modules", "**/_generated/**"]
+  "exclude": ["./_generated"]
 }

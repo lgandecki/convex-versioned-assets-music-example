@@ -1,7 +1,7 @@
 /**
  * Authorization utilities - admin checks by email from JWT.
  *
- * No Clerk API calls - email is in the JWT token, validated locally.
+ * No API calls - email is in the JWT token, validated locally.
  * Supports admin key bypass for scripts and CLI.
  */
 import type { MutationCtx, QueryCtx, ActionCtx } from "./_generated/server";
@@ -58,7 +58,7 @@ export async function requireIdentity(ctx: Ctx, adminKey?: string): Promise<Iden
 
 /**
  * Check if a user is an admin based on their email.
- * Email is extracted from JWT - no Clerk API call needed.
+ * Email is extracted from JWT - no API call needed.
  */
 export function isAdmin(identity: Identity): boolean {
   const email = identity.email?.toLowerCase();
@@ -85,7 +85,7 @@ export async function requireAdmin(ctx: Ctx, adminKey?: string): Promise<Identit
 
 /**
  * Get the stable user identifier for storage.
- * Uses tokenIdentifier which is stable across Clerk dev/prod instances.
+ * Uses tokenIdentifier which is stable across dev/prod instances.
  */
 export function principalId(identity: Identity): string {
   return identity.tokenIdentifier;
