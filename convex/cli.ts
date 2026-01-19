@@ -2,7 +2,7 @@
 // CLI operations for asset management - admin only
 import { v } from "convex/values";
 import { components } from "./_generated/api";
-import { adminQuery, adminMutation, adminAction } from "./functions";
+import { adminQuery, adminMutation, adminAction, publicQuery } from "./functions";
 
 // --- Folder Operations ---
 
@@ -94,7 +94,7 @@ export const getPublishedFile = adminQuery({
   },
 });
 
-export const listPublishedFilesInFolder = adminQuery({
+export const listPublishedFilesInFolder = publicQuery({
   args: { folderPath: v.string() },
   handler: async (ctx, args) => {
     return await ctx.runQuery(

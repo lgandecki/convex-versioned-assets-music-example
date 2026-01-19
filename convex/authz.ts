@@ -1,12 +1,13 @@
 /**
- * Authorization utilities - admin checks by email from JWT.
+ * Authorization utilities - admin checks by email.
  *
- * No API calls - email is in the JWT token, validated locally.
+ * Looks up email from users table since JWT may not include it.
  * Supports admin key bypass for scripts and CLI.
  */
 import type { MutationCtx, QueryCtx, ActionCtx } from "./_generated/server";
 
 type Ctx = MutationCtx | QueryCtx | ActionCtx;
+type DbCtx = MutationCtx | QueryCtx; // Contexts that have db access
 type Identity = NonNullable<Awaited<ReturnType<Ctx["auth"]["getUserIdentity"]>>>;
 
 /**
@@ -66,6 +67,42 @@ export function isAdmin(identity: Identity): boolean {
 }
 
 /**
+ * Look up user's email from the users table.
+ * Returns the email if found, undefined otherwise.
+ */
+async function getUserEmail(ctx: DbCtx, identity: Identity): Promise<string | undefined> {
+  // First check if email is in the identity (JWT claims)
+  if (identity.email) {
+    return identity.email.toLowerCase();
+  }
+
+  // The subject in Convex Auth is formatted as "userId|sessionId"
+  // Extract the userId part
+  if (identity.subject) {
+    const userId = identity.subject.split("|")[0];
+    try {
+      const user = await ctx.db.get(userId as any);
+      if (user && "email" in user && typeof user.email === "string") {
+        return user.email.toLowerCase();
+      }
+    } catch {
+      // User not found or invalid ID format
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Check if a user is an admin by looking up their email.
+ * Checks JWT first, then falls back to users table.
+ */
+async function isAdminWithDbLookup(ctx: DbCtx, identity: Identity): Promise<boolean> {
+  const email = await getUserEmail(ctx, identity);
+  return !!email && adminEmails.has(email);
+}
+
+/**
  * Require the user to be an admin.
  * Throws if not authenticated or not an admin.
  * @param adminKey - Optional admin key for script/CLI bypass
@@ -77,9 +114,20 @@ export async function requireAdmin(ctx: Ctx, adminKey?: string): Promise<Identit
   }
 
   const identity = await requireIdentity(ctx);
-  if (!isAdmin(identity)) {
-    throw new Error("Forbidden: admin required");
+
+  // For contexts with db access, do a full lookup
+  if ("db" in ctx) {
+    const isAdminUser = await isAdminWithDbLookup(ctx as DbCtx, identity);
+    if (!isAdminUser) {
+      throw new Error("Forbidden: admin required");
+    }
+  } else {
+    // For actions without db access, only check JWT email
+    if (!isAdmin(identity)) {
+      throw new Error("Forbidden: admin required");
+    }
   }
+
   return identity;
 }
 

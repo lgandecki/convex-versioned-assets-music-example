@@ -2,17 +2,6 @@ import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { internal, components } from "./_generated/api";
 import { adminMutation, authedMutation, publicQuery, publicAction } from "./functions";
-import { requireBookWriteAccess } from "./bookAuthz";
-
-/**
- * Extract book path from a folder path.
- * e.g., "books/jane-eyre/music" → "books/jane-eyre"
- * Returns null if not a book folder.
- */
-function extractBookPath(folderPath: string): string | null {
-  const match = folderPath.match(/^(books\/[^/]+)/);
-  return match ? match[1] : null;
-}
 
 /**
  * Get R2 config from env vars. Returns undefined if not configured.
@@ -103,15 +92,6 @@ export const startUpload = authedMutation({
       basename: args.basename,
     });
 
-    // Check book write access if this is a book folder
-    const bookPath = extractBookPath(args.folderPath);
-    if (bookPath) {
-      await requireBookWriteAccess(ctx, bookPath);
-    } else if (!ctx.isAdmin) {
-      // Non-book folders require admin
-      throw new Error("Forbidden: Only admins can upload to non-book folders");
-    }
-
     const result = await ctx.runMutation(components.versionedAssets.assetManager.startUpload, {
       ...args,
       r2Config: getR2Config(),
@@ -154,7 +134,7 @@ export const startUploadInternal = internalMutation({
  * Pass the raw JSON response from the upload POST. The backend extracts what
  * it needs based on the storage backend (Convex or R2).
  */
-export const finishUpload = authedMutation({
+export const finishUpload = adminMutation({
   args: {
     intentId: v.string(),
     uploadResponse: v.optional(v.any()),
@@ -165,23 +145,8 @@ export const finishUpload = authedMutation({
   },
   returns: v.object({ assetId: v.string(), versionId: v.string(), version: v.number() }),
   handler: async (ctx, args) => {
-    console.log("[finishUpload] Called with", {
-      intentId: args.intentId,
-      folderPath: args.folderPath,
-      basename: args.basename,
-      contentType: args.contentType,
-      size: args.size,
-    });
 
-    // Check book write access if this is a book folder
-    if (args.folderPath) {
-      const bookPath = extractBookPath(args.folderPath);
-      if (bookPath) {
-        await requireBookWriteAccess(ctx, bookPath);
-      } else if (!ctx.isAdmin) {
-        throw new Error("Forbidden: Only admins can upload to non-book folders");
-      }
-    }
+
     const result = await ctx.runMutation(components.versionedAssets.assetManager.finishUpload, {
       intentId: args.intentId,
       uploadResponse: args.uploadResponse,
@@ -190,45 +155,6 @@ export const finishUpload = authedMutation({
       contentType: args.contentType,
     });
 
-    console.log("[finishUpload] Asset created", {
-      assetId: result.assetId,
-      versionId: result.versionId,
-    });
-
-    // Schedule music metadata extraction for MP3 files in music/ folder
-    if (args.contentType === "audio/mpeg" && args.folderPath?.endsWith("/music") && args.basename) {
-      const bookPath = args.folderPath.replace(/\/music$/, "");
-      await ctx.scheduler.runAfter(0, internal.musicMetadata.extractFromFile, {
-        bookPath,
-        fileBasename: args.basename,
-      });
-    }
-
-    // Schedule preview generation for background files (videos and images)
-    if (args.folderPath?.endsWith("/backgrounds") && args.basename) {
-      const bookPath = args.folderPath.replace(/\/backgrounds$/, "");
-      const isVideo = args.contentType?.startsWith("video/");
-      const isImage = args.contentType?.startsWith("image/");
-
-      if (isVideo) {
-        await ctx.scheduler.runAfter(0, internal.backgroundMetadata.generateVideoPreview, {
-          bookPath,
-          fileBasename: args.basename,
-        });
-      } else if (isImage) {
-        await ctx.scheduler.runAfter(0, internal.backgroundMetadata.generateImagePreview, {
-          bookPath,
-          fileBasename: args.basename,
-        });
-      }
-    }
-
-    // Schedule avatar.webp generation when avatar-large.* is uploaded to a character folder
-    if (args.folderPath?.includes("/characters/") && args.basename?.startsWith("avatar-large.")) {
-      await ctx.scheduler.runAfter(0, internal.avatarGeneration.processUploadedAvatarLarge, {
-        characterPath: args.folderPath,
-      });
-    }
 
     return result;
   },
@@ -253,25 +179,6 @@ export const finishUploadInternal = internalMutation({
       size: args.size,
       contentType: args.contentType,
     });
-
-    // Schedule preview generation for background files (videos and images)
-    if (args.folderPath?.endsWith("/backgrounds") && args.basename) {
-      const bookPath = args.folderPath.replace(/\/backgrounds$/, "");
-      const isVideo = args.contentType?.startsWith("video/");
-      const isImage = args.contentType?.startsWith("image/");
-
-      if (isVideo) {
-        await ctx.scheduler.runAfter(0, internal.backgroundMetadata.generateVideoPreview, {
-          bookPath,
-          fileBasename: args.basename,
-        });
-      } else if (isImage) {
-        await ctx.scheduler.runAfter(0, internal.backgroundMetadata.generateImagePreview, {
-          bookPath,
-          fileBasename: args.basename,
-        });
-      }
-    }
 
     return result;
   },

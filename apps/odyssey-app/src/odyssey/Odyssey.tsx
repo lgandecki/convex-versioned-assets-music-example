@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery } from "convex/react";
-import { api } from "../../../convex/_generated/api";
+import { api } from "../../../../convex/_generated/api";
 import { HalEye } from "./components/HalEye";
 import { HalBadge } from "./components/HalBadge";
 import { SpeakerGrille } from "./components/SpeakerGrille";

@@ -61,30 +61,6 @@ export const finishUpload = adminMutation({
       contentType: args.contentType,
     });
 
-    if (args.folderPath?.endsWith("/backgrounds") && args.basename) {
-      const bookPath = args.folderPath.replace(/\/backgrounds$/, "");
-      const isVideo = args.contentType?.startsWith("video/");
-      const isImage = args.contentType?.startsWith("image/");
-
-      if (isVideo) {
-        await ctx.scheduler.runAfter(0, internal.backgroundMetadata.generateVideoPreview, {
-          bookPath,
-          fileBasename: args.basename,
-        });
-      } else if (isImage) {
-        await ctx.scheduler.runAfter(0, internal.backgroundMetadata.generateImagePreview, {
-          bookPath,
-          fileBasename: args.basename,
-        });
-      }
-    }
-
-    if (args.folderPath?.includes("/characters/") && args.basename?.startsWith("avatar-large.")) {
-      await ctx.scheduler.runAfter(2000, internal.avatarGeneration.processUploadedAvatarLarge, {
-        characterPath: args.folderPath,
-      });
-    }
-
     return result;
   },
 });
