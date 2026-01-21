@@ -2,6 +2,12 @@
 
 A versioned assets management system built with Convex, featuring an admin panel and a demo app.
 
+## Live Demo
+
+**[hal.lgandecki.net](https://hal.lgandecki.net/)**
+
+![HAL 9000 Music Player](docs/screenshot.webp)
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/)
