@@ -293,11 +293,19 @@ export function AssetDetail({
                     const isSelected = selectedVersionId === version._id;
 
                     return (
-                      <button
+                      <div
                         key={version._id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onVersionSelect(version._id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onVersionSelect(version._id);
+                          }
+                        }}
                         className={cn(
-                          "w-full text-left p-3 rounded-lg border transition-all",
+                          "w-full text-left p-3 rounded-lg border transition-all cursor-pointer",
                           isSelected
                             ? "ring-2 ring-primary ring-offset-1"
                             : "hover:border-primary/50",
@@ -401,7 +409,7 @@ export function AssetDetail({
                             Restore This Version
                           </Button>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
